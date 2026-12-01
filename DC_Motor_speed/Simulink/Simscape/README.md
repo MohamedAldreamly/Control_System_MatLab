@@ -5,6 +5,57 @@
 **Evidence:** User-recorded Simscape models, Scope traces and MATLAB measurements (December 1, 2026)  
 **Source status:** Native `.slx` models and `.m` parameter scripts are linked below. MATLAB/Simscape execution from a clean checkout has **not** been independently verified.
 
+## Original simulation screenshots — direct evidence
+
+Every image below is the **unaltered screenshot supplied during the actual MATLAB/Simscape experiments**. Image bytes are unchanged; only the repository file names are descriptive. The full-resolution original files are embedded in this README using relative paths, so they display on GitHub after the `figures/` directory is uploaded.
+
+### Lead–Lag physical controller
+
+**Actual Simscape wiring:**
+
+![User's original Lead-Lag physical Simscape model](figures/lead_lag_physical_model.webp)
+
+**Actual simulation Scope:**
+
+![User's original Lead-Lag Scope screenshot](figures/lead_lag_scope.webp)
+
+**Original MATLAB measurement (`stepinfo(y,t,1)`):**
+
+![User's original initial Lead-Lag MATLAB measurements](figures/lead_lag_initial_measurement.webp)
+
+**Original MATLAB comparison measurement (`stepinfo(y,t,y(end))`) and reference error:**
+
+![User's original final Lead-Lag MATLAB results, including error](figures/lead_lag_final_measurement.webp)
+
+### PID physical controller
+
+**Actual Simscape wiring:**
+
+![User's original PID physical Simscape model](figures/pid_physical_model.webp)
+
+**Actual simulation Scope:**
+
+![User's original PID Scope screenshot](figures/pid_scope.webp)
+
+**Original MATLAB measurement, including tracking error:**
+
+![User's original PID MATLAB results](figures/pid_measured_results.webp)
+
+### Measured results — original MATLAB evidence
+
+| Measured metric | Lead–Lag Simscape | PID Simscape |
+|---|---:|---:|
+| Rise time | 0.1537 s | 0.0955 s |
+| Settling time (2% endpoint-based) | 1.8084 s | 0.7335 s |
+| Overshoot | 1.0928% | 3.5736% |
+| Peak time | 0.2704 s | 0.4609 s |
+| Peak speed | 1.0043 rad/s | 1.0359 rad/s |
+| Measured error at 5 s | 0.6561% | 0.0122% |
+
+The values above are taken from the screenshots, not recalculated or fabricated. End-of-run error is **not** the asymptotic theoretical steady-state error. For Lead–Lag, `stepinfo(y,t,1)` previously gave a 2.2439 s settling time, versus 1.8084 s when `y(end)` was used; this changes the measurement reference, not the system.
+
+---
+
 ## Quick start — run the actual uploaded models
 
 | Test | Native Simscape model | Initialization script | Recorded duration |
@@ -38,6 +89,54 @@ fprintf('Tracking error at %.2f s: %.4f%%\n', t(end), error_at_end_pct);
 - [PID validation](#4-pid--original-approved-controller)
 - [Engineering comparison and limitations](#5-acceptance-summary)
 - [Files and screenshots](#7-source-of-evidence-and-documentation-organization)
+
+---
+
+## Simulation evidence — actual model screenshots and MATLAB results
+
+The following figures come from the completed **physical Simscape simulations**. They are part of this repository only when the accompanying `figures/` files have been uploaded alongside this README. Click any image to view it at full resolution.
+
+### Frequency Response: Lead–Lag
+
+[![Lead–Lag connected Simscape controller and motor](figures/lead_lag_physical_model.webp)](figures/lead_lag_physical_model.webp)
+
+*Physical model with speed feedback, cascaded Lead–Lag controller, and the controlled voltage source.*
+
+[![Lead–Lag measured scope traces](figures/lead_lag_scope.webp)](figures/lead_lag_scope.webp)
+
+*Actual three-channel scope (current, angular speed, angular position); the response metrics below are calculated from the speed signal alone.*
+
+[![Final Lead–Lag MATLAB measurement](figures/lead_lag_final_measurement.webp)](figures/lead_lag_final_measurement.webp)
+
+*Validated comparison result, evaluated using `stepinfo(y,t,y(end))`.*
+
+| Recorded Lead–Lag metric | Mathematical Simulink | Physical Simscape |
+|---|---:|---:|
+| Rise time | 0.1552 s | **0.1537 s** |
+| 2% settling time (endpoint-based) | 1.8089 s | **1.8084 s** |
+| Overshoot (endpoint-based) | 0.9990% | **1.0928%** |
+| Peak speed | 1.0034 rad/s | **1.0043 rad/s** |
+| Reference tracking error **at 5 s** | 0.6561% | **0.6561%** |
+
+### Original PID
+
+[![PID connected physical Simscape model](figures/pid_physical_model.webp)](figures/pid_physical_model.webp)
+
+*Physical motor with the original filtered PID and negative angular-speed feedback.*
+
+[![PID scope results](figures/pid_scope.webp)](figures/pid_scope.webp)
+
+[![PID MATLAB validation output](figures/pid_measured_results.webp)](figures/pid_measured_results.webp)
+
+| Recorded PID metric | Mathematical Simulink | Physical Simscape |
+|---|---:|---:|
+| Rise time | 0.0959 s | **0.0955 s** |
+| 2% settling time | 0.7349 s | **0.7335 s** |
+| Overshoot | 3.5703% | **3.5736%** |
+| Peak speed | 1.0357 rad/s | **1.0359 rad/s** |
+| Reference error at end of run | 0.0087% **at 3 s** | **0.0122% at 5 s** |
+
+**Measurement caution:** The Lead–Lag settling-time comparison uses the **last logged sample** (`y(end)`) as the `stepinfo` target, rather than the true theoretical final speed. The **0.6561%** is the measured tracking error **at 5 s**, not the asymptotic steady-state error (approximately 0.5%). The different PID error durations cannot be compared directly. The verified PID gains are P=102.49, I=312.5, D=10.5, and filter N=100.
 
 ---
 
