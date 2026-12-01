@@ -1,9 +1,45 @@
-# DC Motor Speed Control — Simscape Physical Model Validation
+# DC Motor Speed Control — Simscape Closed-Loop Validation
 
-> **Project:** Control System MATLAB / DC Motor Speed Control  
-> **Scope:** `DC_Motor_speed/Simulink/Simscape/`  
-> **Status:** Two selected controllers implemented and compared against mathematical Simulink results  
-> **Evidence:** Screenshots and MATLAB numerical outputs provided during the actual simulations, December 1, 2026
+**Project:** [Control_System_MatLab](../../../) → [DC Motor Speed Control](../../)  
+**Scope:** Physical-domain DC motor control with **Lead–Lag** and **filtered PID**  
+**Evidence:** User-recorded Simscape models, Scope traces and MATLAB measurements (December 1, 2026)  
+**Source status:** Native `.slx` models and `.m` parameter scripts are linked below. MATLAB/Simscape execution from a clean checkout has **not** been independently verified.
+
+## Quick start — run the actual uploaded models
+
+| Test | Native Simscape model | Initialization script | Recorded duration |
+|---|---|---|---|
+| Lead–Lag | [DC_Motor_Simscape_Lead_Lag_Controller.slx](simispace/DC_Motor_Simscape_Lead_Lag_Controller.slx) | [DC_Motor_Frequency_lead_Lag.m](simispace/script/DC_Motor_Frequency_lead_Lag.m) | 5 s |
+| Filtered PID | [DC_Motor_Simscape_PID_Controller.slx](simispace/DC_Motor_Simscape_PID_Controller.slx) | [DC_Motor_Frequency_PID.m](simispace/script/DC_Motor_Frequency_PID.m) | 5 s |
+
+1. Open MATLAB with **Simulink and Simscape** available, then set the current folder to `DC_Motor_speed/Simulink/Simscape/simispace/` (or add the relevant folders to your MATLAB path).
+2. Run the corresponding `.m` script **before opening/running the model** so the motor and controller workspace variables exist.
+3. Open the `.slx` file, verify the physical-component parameters and speed-feedback line, and run the simulation with the stated stop time.
+4. The speed output for validation must come from the **W (angular velocity)** port of the rotational motion sensor, after its **PS-Simulink Converter**. Log to a `To Workspace` block as a **timeseries**. The documented variable names are `speed_simscape_ll` and `speed_simscape_pid` respectively. If `Single simulation output` is enabled, access them as `out.speed_simscape_ll` and `out.speed_simscape_pid`.
+5. Run the following measurement snippet, changing `signalName` to match the test:
+
+```matlab
+signalName = 'speed_simscape_ll'; % or 'speed_simscape_pid'
+data = out.(signalName);
+t = data.Time;
+y = data.Data;
+info_endpoint = stepinfo(y, t, y(end));
+error_at_end_pct = abs(1 - y(end)) * 100;
+disp(info_endpoint)
+fprintf('Tracking error at %.2f s: %.4f%%\n', t(end), error_at_end_pct);
+```
+
+> **Measurement convention:** For side-by-side comparison with the original recorded runs, transient metrics use `stepinfo(y,t,y(end))`. This uses the **last recorded sample**, not the theoretical steady-state speed. To assess settling against a physical target, specify an appropriate independently established final value and use identical conventions and time resolution in both models. The tracking error above is **finite-time** error, not automatically `e_ss`.
+
+## Contents
+
+- [Physical motor and signal chain](#1-physical-plant-and-mathematical-reference)
+- [Lead–Lag validation](#3-frequency-response--leadlag-implementation)
+- [PID validation](#4-pid--original-approved-controller)
+- [Engineering comparison and limitations](#5-acceptance-summary)
+- [Files and screenshots](#7-source-of-evidence-and-documentation-organization)
+
+---
 
 ## 1. Purpose and scope
 
@@ -14,7 +50,7 @@ This folder documents **closed-loop speed control on the component-level Simscap
 
 The complete mathematical controller-development history is documented separately under `../Control/`, and the open-loop Simulink/Simscape motor-model construction and transfer-function extraction under `../Modeling/`. Other controller variants (P, PI, Root Locus Lag) are intentionally **not** repeated here.
 
-The screenshots are **actual user-provided model, scope, and MATLAB result captures**. Native `.slx` project files have since been uploaded separately to GitHub; the original modeling and controller files are linked below. This documentation patch does not alter them.
+The figures are **actual user-provided model, Scope and MATLAB result screenshots**, not generated substitute measurements. The native `.slx` and `.m` files linked in the Quick Start were uploaded separately; this documentation update does not modify their contents.
 
 ## 2. Physical plant and mathematical reference
 
@@ -204,32 +240,29 @@ $$
 
 **Engineering interpretation:** The lead–lag solution had less measured overshoot; the PID solution was faster and had lower finite-horizon tracking error. Both physical-domain implementations reproduced the behavior of their mathematical Simulink counterparts closely, provided the metrics are compared consistently.
 
-## 6. Reproducing the experiments
+## 6. Reproducibility checklist and technical boundaries
 
-1. Initialize the motor parameters and both controller designs using [`simscape_controller_parameters.m`](simscape_controller_parameters.m).
-2. Open the existing user-built Simscape motor with its correct physical parameter fields.
-3. Use speed **W**, not position **A**, for negative feedback; log velocity after **PS-Simulink Converter**.
-4. Run the Lead–Lag experiment for **5 s**, log the speed as `speed_simscape_ll`, and calculate both endpoint- and reference-based `stepinfo`.
-5. Replace Lead and Lag with the PID Controller block; set `P`, `I`, `D`, `N` to the values above, run for **5 s**, and log `speed_simscape_pid`.
-6. Run [`validate_simscape_results.m`](validate_simscape_results.m) in the same MATLAB session, if the output logging names and `out` structure are available.
-
-**Limitations:** These results represent idealized, deterministic linear-model simulations. No voltage saturation, current limits, measurement noise, quantization or hardware-in-the-loop validation is demonstrated. The original `.slx` assets are now published in the repository; nevertheless, independently rerunning them within MATLAB/Simscape was not possible during this documentation-only review.
+- Both controllers are tested in **unity negative speed feedback**; the speed setpoint is **1 rad/s** and controller output drives the **controlled voltage source**.
+- The physical network uses identical nominal motor constants for both tests; no component values or motor topology were intentionally changed between Lead–Lag and PID.
+- The reference simulation evidence was collected in MATLAB with a 5-second horizon. Exact release, solver configuration, and sampling density are **not documented**, so tiny differences on a fresh run are possible.
+- **Recorded 5-second error** is distinguished from asymptotic steady-state error. For Lead–Lag, the theoretical error is approximately **0.5%**; for stable, ideal unsaturated PID with integral action it is **0%**.
+- The PID Tuner preview that predicted **5.73% overshoot** was **not adopted**. The published PID model uses the **original accepted parameters**.
+- These experiments do not demonstrate voltage saturation, current limiting, sensor noise, hardware validation, or robustness to parameter variation. Therefore they are **model-level evidence**, not proof of real motor performance.
+- The uploaded parameter scripts initialize variables; portions of the measurement commands in the existing scripts are commented. The Quick Start snippet above can be run after simulation to reproduce the calculations.
 
 ## 7. Source of evidence and documentation organization
 
-- `/figures/` — seven actual Simscape model, Scope and numerical-results screenshots, including both Lead–Lag `stepinfo` definitions.
-- [`simispace/script/DC_Motor_Frequency_lead_Lag.m`](simispace/script/DC_Motor_Frequency_lead_Lag.m) — uploaded Lead–Lag motor/controller initialization script.
-- [`simispace/script/DC_Motor_Frequency_PID.m`](simispace/script/DC_Motor_Frequency_PID.m) — uploaded PID motor/controller initialization script.
-- [`simscape_controller_parameters.m`](simscape_controller_parameters.m) — optional parameter helper from the original documentation package; **not currently uploaded to GitHub**.
-- [`validate_simscape_results.m`](validate_simscape_results.m) — optional helper from the original documentation package; **not currently uploaded to GitHub**. The `.m` scripts already uploaded under `simispace/script/` contain commented validation commands.
-- `../Control/` — mathematical Simulink controller implementations and comparisons.
-- `../Modeling/` — physical and mathematical motor modeling and linearization.
+**Original executable files** (paths match the *existing* repository; original spelling is preserved to avoid broken links):
 
-## Native Simscape source models
+| File | Purpose |
+|---|---|
+| [simispace/DC_Motor_Simscape_Lead_Lag_Controller.slx](simispace/DC_Motor_Simscape_Lead_Lag_Controller.slx) | Physical motor plus Lead–Lag speed controller |
+| [simispace/DC_Motor_Simscape_PID_Controller.slx](simispace/DC_Motor_Simscape_PID_Controller.slx) | Physical motor plus filtered PID speed controller |
+| [simispace/script/DC_Motor_Frequency_lead_Lag.m](simispace/script/DC_Motor_Frequency_lead_Lag.m) | DC motor and Lead–Lag controller variables |
+| [simispace/script/DC_Motor_Frequency_PID.m](simispace/script/DC_Motor_Frequency_PID.m) | DC motor and PID parameters |
 
-- [Lead–Lag physical closed-loop model](simispace/DC_Motor_Simscape_Lead_Lag_Controller.slx)
-- [PID physical closed-loop model](simispace/DC_Motor_Simscape_PID_Controller.slx)
-- [Lead–Lag MATLAB parameter script](simispace/script/DC_Motor_Frequency_lead_Lag.m)
-- [PID MATLAB parameter script](simispace/script/DC_Motor_Frequency_PID.m)
+**Images:** Seven original screenshots are included inside [`figures/`](figures/): Lead–Lag model, Scope, initial and final MATLAB measurements; PID model, Scope, and measured results. All relative image links in this README point to these files.
 
-The existing folder name `simispace/` is intentionally retained because these are **the actual repository paths**. Do not rename these folders without updating links and checking MATLAB dependencies. The 7 real Simscape figure assets in `figures/` were included in this update to restore the previously broken image links.
+**Related sections:** [Mathematical and physical modeling](../Modeling/) · [Simulink controller results](../Control/) · [Analytical controller design](../../Control/)
+
+> The directory name `simispace/` is a pre-existing typo in the uploaded project and is intentionally retained in links. Any future rename must update all README paths and check MATLAB model references first.
