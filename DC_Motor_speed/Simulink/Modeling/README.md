@@ -153,6 +153,18 @@ The minute `10^-9*s` numerator term corresponds to an extremely distant zero at 
 
 **Conclusion:** The user-built mathematical and physical models show agreement in their nominal voltage-to-speed dynamics within the numerical accuracy of the supplied linearization output. The plant modeling stage is complete for the intended control study.
 
+
+## Source files and reproduction
+
+The native models and MATLAB scripts are available in the repository. Run the parameter script appropriate to the model **before** simulation; these scripts populate the MATLAB workspace, but commented `stepinfo` commands are not automatically executed. The original user-provided `.slx` files are preserved as uploaded.
+
+| Asset | Repository location |
+|---|---|
+| Mathematical Simulink plant | [`modoling/DC_Motor_Simulink_Model.slx`](modoling/DC_Motor_Simulink_Model.slx) |
+| Physical Simscape plant | [`modoling/DC_Motor_Simscape_Model.slx`](modoling/DC_Motor_Simscape_Model.slx) |
+
+**Folder-name note:** `modoling/` is the actual uploaded path, retained to avoid breaking any links. A later separate rename can use `models/` once references are migrated. These assets have not been executed or checked inside MATLAB as part of this documentation update.
+
 ## Next: closed-loop controller tests
 
 The next stage is documented under **`../Control/`**. It uses the **same mathematical motor subsystem** to implement and validate the previously designed Root Locus controllers (P-only and analytical Lag), then Frequency Response controllers (P, Lag, and Lead–Lag), followed by the separate P / PI / PID study. Simscape-based **closed-loop** tests are a separate subsequent stage under `../Simscape/`.

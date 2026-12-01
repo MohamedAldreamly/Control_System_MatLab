@@ -349,8 +349,35 @@ The user opened **PID Tuner** on the original PID block and experimented with th
 
 The measurements at 3 seconds are *finite-time tracking errors*, not the exact asymptotic error. With integral action and a stable closed loop, the ideal linear model has zero steady-state error to a step.
 
-## Evidence and file limitations
+## Executable model and script inventory
 
-- The figures here are **actual screenshots provided during the Simulink experiments**.
-- **`.slx` model files were not provided** for packaging, so this deliverable contains the documented results and source screenshots only. The user's local models remain the source of truth for executable simulations.
-- This is a **v0.2 documented release** suitable for GitHub upload. The PID Tuner candidate is a preview-only experiment and is not an accepted replacement for the verified original PID.
+The following native source files were found on the public GitHub repository during the documentation audit. `simulink/` is the **existing uploaded folder name**, not a duplicate of this documentation directory.
+
+| Experiment / artifact | Native file |
+|---|---|
+| Root Locus controllers | [`simulink/DC_Motor_Simulink_Root_Locus.slx`](simulink/DC_Motor_Simulink_Root_Locus.slx) |
+| Frequency Response P (variant A) | [`simulink/DC_Motor_Simulink_Frequency_P_only.slx`](simulink/DC_Motor_Simulink_Frequency_P_only.slx) |
+| Frequency Response P (variant B) | [`simulink/DC_Motor_Simulink_Frequency_Response_P_only.slx`](simulink/DC_Motor_Simulink_Frequency_Response_P_only.slx) |
+| Frequency Response Lag | [`simulink/DC_Motor_Simulink_Frequency_Lag.slx`](simulink/DC_Motor_Simulink_Frequency_Lag.slx) |
+| Frequency Response Lead–Lag | [`simulink/DC_Motor_Simulink_Frequency_Lead_Lag.slx`](simulink/DC_Motor_Simulink_Frequency_Lead_Lag.slx) |
+| PI/PID combined model | [`simulink/DC_Motor_PI_PID.slx`](simulink/DC_Motor_PI_PID.slx) |
+| PID initialization | [`simulink/scripts/DC_Motor_PID_Controller.m`](simulink/scripts/DC_Motor_PID_Controller.m) |
+| PI initialization | [`simulink/scripts/DC_Motor_PI_Controller.m`](simulink/scripts/DC_Motor_PI_Controller.m) |
+| Lead–Lag initialization | [`simulink/scripts/DC_Motor_Frequency_lead_Lag.m`](simulink/scripts/DC_Motor_Frequency_lead_Lag.m) |
+| Frequency Lag initialization | [`simulink/scripts/DC_Motor_Frequency_Lag.m`](simulink/scripts/DC_Motor_Frequency_Lag.m) |
+
+The two P-only `.slx` files have similar names but **have not been verified as duplicates**; keep both until their block diagrams and contents are compared in MATLAB. MATLAB `.m` initialization scripts and the `.slx` models are version-controlled here, but full end-to-end replay of every model has **not** been independently verified in this documentation pass.
+
+### Reproduction checklist
+
+1. Open MATLAB with Simulink, Control System Toolbox, and any other required products available in your installation.
+2. Open the chosen `.slx` model, then run its matching `.m` parameter script from `simulink/scripts/` (ensure the working directory or path resolves the file).
+3. Set the 1 rad/s reference and the relevant simulation duration as described above.
+4. Run the model; confirm the speed output and `To Workspace` signal name rather than assuming all models log the same variable.
+5. Run the documented `stepinfo` commands **after** simulation; compare measurements with the recorded tables, noting the final-value argument and finite-time error horizon.
+
+## Evidence and limitations
+
+- Figures are actual screenshots supplied during the experiments. The missing PI, PID and PID Tuner screenshots are now included in this documentation patch.
+- Existing model files were uploaded separately by the project author; this patch only adds or updates documentation and missing images.
+- The verified original PID is retained as the accepted design. The PID Tuner candidate remains a **preview-only, unsuccessful** alternative.

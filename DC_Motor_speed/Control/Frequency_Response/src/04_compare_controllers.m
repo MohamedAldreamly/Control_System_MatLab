@@ -62,7 +62,7 @@ T_total = feedback(L_total,1);
 % Settling times and final errors are checked numerically below.
 figure('Name','Closed Loop Step Comparison');
 t = 0:0.005:1.2;
-step(T_P,T_lag,T_total,t)
+step(T_P,T_lag,T_total,t);
 grid on;
 legend('P only','Lag only','Lead-Lag','Location','best');
 title('Closed-Loop Unit-Step Comparison');

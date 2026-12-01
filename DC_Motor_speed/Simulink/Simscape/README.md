@@ -14,7 +14,7 @@ This folder documents **closed-loop speed control on the component-level Simscap
 
 The complete mathematical controller-development history is documented separately under `../Control/`, and the open-loop Simulink/Simscape motor-model construction and transfer-function extraction under `../Modeling/`. Other controller variants (P, PI, Root Locus Lag) are intentionally **not** repeated here.
 
-The screenshots are **actual user-provided model, scope, and MATLAB result captures**. Native `.slx` project files are not included because they were not supplied as files.
+The screenshots are **actual user-provided model, scope, and MATLAB result captures**. Native `.slx` project files have since been uploaded separately to GitHub; the original modeling and controller files are linked below. This documentation patch does not alter them.
 
 ## 2. Physical plant and mathematical reference
 
@@ -213,12 +213,23 @@ $$
 5. Replace Lead and Lag with the PID Controller block; set `P`, `I`, `D`, `N` to the values above, run for **5 s**, and log `speed_simscape_pid`.
 6. Run [`validate_simscape_results.m`](validate_simscape_results.m) in the same MATLAB session, if the output logging names and `out` structure are available.
 
-**Limitations:** These results represent idealized, deterministic linear-model simulations. No voltage saturation, current limits, measurement noise, quantization or hardware-in-the-loop validation is demonstrated. The supplied evidence is screenshots rather than executable `.slx` assets, so independently rerunning the actual Simscape model was not possible in this documentation preparation.
+**Limitations:** These results represent idealized, deterministic linear-model simulations. No voltage saturation, current limits, measurement noise, quantization or hardware-in-the-loop validation is demonstrated. The original `.slx` assets are now published in the repository; nevertheless, independently rerunning them within MATLAB/Simscape was not possible during this documentation-only review.
 
 ## 7. Source of evidence and documentation organization
 
 - `/figures/` — seven actual Simscape model, Scope and numerical-results screenshots, including both Lead–Lag `stepinfo` definitions.
-- [`simscape_controller_parameters.m`](simscape_controller_parameters.m) — numeric values used to configure the existing model and controller blocks.
-- [`validate_simscape_results.m`](validate_simscape_results.m) — optional reproducibility helper for **loaded actual simulation data**, not a substitute for the reported observations.
+- [`simispace/script/DC_Motor_Frequency_lead_Lag.m`](simispace/script/DC_Motor_Frequency_lead_Lag.m) — uploaded Lead–Lag motor/controller initialization script.
+- [`simispace/script/DC_Motor_Frequency_PID.m`](simispace/script/DC_Motor_Frequency_PID.m) — uploaded PID motor/controller initialization script.
+- [`simscape_controller_parameters.m`](simscape_controller_parameters.m) — optional parameter helper from the original documentation package; **not currently uploaded to GitHub**.
+- [`validate_simscape_results.m`](validate_simscape_results.m) — optional helper from the original documentation package; **not currently uploaded to GitHub**. The `.m` scripts already uploaded under `simispace/script/` contain commented validation commands.
 - `../Control/` — mathematical Simulink controller implementations and comparisons.
 - `../Modeling/` — physical and mathematical motor modeling and linearization.
+
+## Native Simscape source models
+
+- [Lead–Lag physical closed-loop model](simispace/DC_Motor_Simscape_Lead_Lag_Controller.slx)
+- [PID physical closed-loop model](simispace/DC_Motor_Simscape_PID_Controller.slx)
+- [Lead–Lag MATLAB parameter script](simispace/script/DC_Motor_Frequency_lead_Lag.m)
+- [PID MATLAB parameter script](simispace/script/DC_Motor_Frequency_PID.m)
+
+The existing folder name `simispace/` is intentionally retained because these are **the actual repository paths**. Do not rename these folders without updating links and checking MATLAB dependencies. The 7 real Simscape figure assets in `figures/` were included in this update to restore the previously broken image links.
