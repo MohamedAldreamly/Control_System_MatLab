@@ -1,6 +1,6 @@
 # DC Motor Speed Control — Simulink Controller Implementation
 
-> **Status:** Initial documented release. Root Locus (P, analytical Lag) and Frequency Response (P, Lag, Lead–Lag) simulations are covered here. **PID has not yet been implemented in this Simulink stage.**
+> **Status:** v0.2 — Practical Root Locus, Frequency Response, and PID-family validation documented with original simulation screenshots. The validated original PID is retained as the accepted baseline; a PID Tuner candidate is recorded separately and fails the overshoot criterion.
 
 ## Purpose and scope
 
@@ -230,12 +230,127 @@ fprintf('Error at %.3f s = %.4f %%\\n',t(end),error_at_end_percent)
 
 `stepinfo(y,t,y(end))` uses the **last recorded sample as the final value** for evaluating response characteristics. This can differ slightly from the true asymptotic value if the response has not fully converged. For theoretical error, use the DC gain of the corresponding closed-loop transfer function.
 
-## 5. Next stage — PID (not yet simulated here)
+## 5. PID-family controls — Simulink validation
 
-The next Simulink implementation phase is **P → PI → PID**, using the controller designs already developed in the theoretical `Control/PID/` section. This README deliberately does **not** claim implementation, experimental results, or screenshots for that stage.
+This experiment uses the same 1 rad/s speed reference, mathematical DC motor subsystem, continuous-time controller, **parallel form**, and unity negative feedback. The original controller gains are taken from the previously established analytical PID design; an alternative exploratory pole-placement set was briefly simulated but is **not** the accepted original design.
+
+### 5.1 Original P, PI, and PID design values
+
+| Controller | Proportional gain Kp | Integral gain Ki | Derivative gain Kd |
+|---|---:|---:|---:|
+| Original P | 18.115 | 0 | 0 |
+| Original PI | 13.99 | 32 | 0 |
+| Original PID | 102.49 | 312.5 | 10.5 |
+
+The **original P** values and theoretical response are available in the analytical PID section, but no separate Simulink experiment or screenshots of this original P design were provided here. Do not confuse it with either the Root Locus P (9.99) or Frequency Response P (~63.3).
+
+### 5.2 Original PI — measured validation
+
+The PI block has `Controller = PI` or, equivalently, `Controller = PID` with `D = 0`; the Simulink screenshot uses PID-form with zero derivative gain.
+
+$$C_{PI}(s)=13.99+\frac{32}{s}. $$
+
+![Original PI model](figures/pid_original_pi_model.png)
+
+*Figure 13. Original PI experiment and speed data export.*
+
+![Original PI block and scope](figures/pid_original_pi_parameters_scope.png)
+
+*Figure 14. Original PI block settings and measured step response.*
+
+![Original PI metrics](figures/pid_original_pi_results.png)
+
+*Figure 15. Actual MATLAB `stepinfo` results of original PI.*
+
+| Metric | Original PI Simulink measurement |
+|---|---:|
+| Rise time | 0.5218 s |
+| Settling time (2%) | 1.3640 s |
+| Overshoot | 2.3351% |
+| Peak speed | 1.0234 rad/s |
+| Peak time | 1.1529 s |
+| Speed sampled at 3 s | 1.0003 rad/s (rounded) |
+| Tracking error sampled at 3 s | 0.0251% |
+| Theoretical steady-state tracking error | 0% |
+
+**PI result: Pass** for settling time, overshoot, and tracking error.
+
+### 5.3 Original PID — accepted verified baseline
+
+$$C_{PID,ideal}(s)=102.49+\frac{312.5}{s}+10.5s.$$
+
+The **actual Simulink PID block** implements a *filtered derivative* with `N = 100`:
+
+$$C_{PID,filtered}(s)=102.49+\frac{312.5}{s}+10.5\frac{100s}{s+100}. $$
+
+The distinction matters when comparing theoretical ideal-PID and Simulink results.
+
+![Original PID model](figures/pid_original_model.png)
+
+*Figure 16. Original PID controller and speed logging.*
+
+![Original PID settings and response](figures/pid_original_parameters_scope.png)
+
+*Figure 17. Original PID settings: P=102.49, I=312.5, D=10.5, N=100; measured response.*
+
+![Original PID measured results](figures/pid_original_results.png)
+
+*Figure 18. Actual MATLAB `stepinfo` from the original PID Simulink run.*
+
+| Metric | Original PID Simulink measurement | Original analytical report |
+|---|---:|---:|
+| Rise time | **0.0959 s** | 0.1192 s |
+| Settling time (2%) | **0.7349 s** | 0.7359 s |
+| Overshoot | **3.5703%** | 3.9984% |
+| Peak speed | 1.0357 rad/s | — |
+| Peak time | 0.4747 s | 0.4347 s |
+| Speed sampled at 3 s | 1.0001 rad/s (rounded) | — |
+| Tracking error sampled at 3 s | **0.0087%** | — |
+| Theoretical steady-state tracking error | **0%** | 0% |
+
+**Original PID result: Pass** on all three design requirements. It also has a shorter rise and settling time than the original PI, with slightly greater overshoot.
+
+### 5.4 PID Tuner — experimental design candidate, not accepted
+
+The user opened **PID Tuner** on the original PID block and experimented with the `Response Time` and `Transient Behavior` controls. The documented candidate used **Response Time = 0.1500 s** and **Transient Behavior = 0.762**. The tuner showed the following preview (not a newly validated Simulink run):
+
+![PID Tuner interface](figures/pid_tuner_candidate_curve.png)
+
+*Figure 19. Tuned response (solid) compared with original block response (dashed).*
+
+![PID Tuner parameters and performance](figures/pid_tuner_candidate_parameters.png)
+
+*Figure 20. PID Tuner's numeric prediction for tuned and original block configurations.*
+
+| PID Tuner parameter or performance | Tuned candidate | Original block (tool estimate) |
+|---|---:|---:|
+| P | 85.529 | 102.49 |
+| I | 255.101 | 312.5 |
+| D | 6.8281 | 10.5 |
+| Filter coefficient N | 1523.7706 | 100 |
+| Rise time | 0.135 s | 0.0941 s |
+| Settling time | 0.721 s | 0.733 s |
+| Overshoot | **5.73%** | 3.59% |
+| Peak response | 1.06 | 1.04 |
+| Phase margin | 85.2° @ 13.3 rad/s | 84.1° @ 21 rad/s |
+| Closed-loop stability | Stable | Stable |
+
+**Decision:** The tuned candidate **fails** the strict overshoot requirement of < 5%, despite being stable and having a settling time < 2 s. It was **not confirmed as applied via `Update Block`**, nor validated by a new Simulink `stepinfo` run. Accordingly, the previously validated original PID remains the **accepted PID** for this version. A later successful tuner configuration can replace this candidate after Simulink verification. PID Tuner changes the derivative filter coefficient `N` in addition to P, I and D; these values must be documented together.
+
+### 5.5 Original PI vs accepted original PID
+
+| Metric | PI (measured) | PID (measured) |
+|---|---:|---:|
+| Rise time | 0.5218 s | **0.0959 s** |
+| Settling time | 1.3640 s | **0.7349 s** |
+| Overshoot | **2.3351%** | 3.5703% |
+| Error at 3 s | 0.0251% | **0.0087%** |
+| All requirements | **Pass** | **Pass** |
+
+The measurements at 3 seconds are *finite-time tracking errors*, not the exact asymptotic error. With integral action and a stable closed loop, the ideal linear model has zero steady-state error to a step.
 
 ## Evidence and file limitations
 
 - The figures here are **actual screenshots provided during the Simulink experiments**.
 - **`.slx` model files were not provided** for packaging, so this deliverable contains the documented results and source screenshots only. The user's local models remain the source of truth for executable simulations.
-- This is a **preview release** suitable for GitHub upload and subsequent extension with PID results.
+- This is a **v0.2 documented release** suitable for GitHub upload. The PID Tuner candidate is a preview-only experiment and is not an accepted replacement for the verified original PID.
